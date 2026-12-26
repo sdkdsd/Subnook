@@ -1,0 +1,8 @@
+[
+  ["activate","#newSub"],["activate","#preset_netflix"],["activate","#iconChoice"],
+  ["activate","图案"],["expect","#designHeadphones"],["capture","sDesignGrid"],
+  ["activate","#designHeadphones"],["settle",0.8],["capture","sDesignChosen"],
+  ["activate","#saveForm"],["expect","¥110.29"],["settle",1.7],["capture","sDesignSaved"],
+  ["activate","#listedSub1"],["expect","编辑订阅"],["activate","#iconChoice"],["activate","原图"],
+  ["activate","#saveForm"],["expect","¥110.29"],["settle",1.7],["capture","sDesignReverted"]
+]

@@ -1,0 +1,77 @@
+{
+  "app": "Subnook",
+  "version": 1,
+  "exportedAt": 1833667200000,
+  "settings": {
+    "displayCurrency": "CNY",
+    "notifyHour": 9,
+    "notifyMinute": 25,
+    "period": "MONTH",
+    "sort": "NEXT_DATE",
+    "theme": "SYSTEM"
+  },
+  "subscriptions": [
+    {
+      "id": 23,
+      "name": "示例储存空间",
+      "iconType": "CUSTOM",
+      "iconValue": "custom_90210.png",
+      "color": -16742021,
+      "amount": 15.49,
+      "currency": "USD",
+      "cycleCount": 1,
+      "cycleUnit": "MONTH",
+      "nextBillingDay": 21243,
+      "anchorDay": 31,
+      "payMethod": "MANUAL",
+      "autoRenew": false,
+      "category": "CLOUD",
+      "remindEnabled": true,
+      "remindDaysBefore": 3,
+      "active": true,
+      "note": "合成样本，非真实订阅",
+      "presetKey": null,
+      "remindedForDay": null,
+      "overdueNotifiedDay": null,
+      "createdAt": 1795996800000
+    },
+    {
+      "id": 42,
+      "name": "样例音乐",
+      "iconType": "PRESET",
+      "iconValue": "spotify",
+      "color": -16742021,
+      "amount": 480,
+      "currency": "TWD",
+      "cycleCount": 3,
+      "cycleUnit": "MONTH",
+      "nextBillingDay": 21274,
+      "anchorDay": 31,
+      "payMethod": "CREDIT_CARD",
+      "autoRenew": true,
+      "category": "MUSIC",
+      "remindEnabled": true,
+      "remindDaysBefore": 3,
+      "active": false,
+      "note": "",
+      "presetKey": "spotify",
+      "remindedForDay": null,
+      "overdueNotifiedDay": null,
+      "createdAt": 1795996800000
+    }
+  ],
+  "payments": [
+    {
+      "id": 94,
+      "subscriptionId": 23,
+      "billingDay": 21214,
+      "amount": 11.99,
+      "currency": "USD",
+      "auto": false,
+      "recordedAt": 1832889600000
+    }
+  ],
+  "icons": {
+    "custom_90210.png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+  }
+}

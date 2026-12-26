@@ -1,0 +1,9 @@
+[
+  ["activate","#pendingSub1"],["expect","编辑订阅"],
+  ["swipe",130,630,130,112],["swipe",130,630,130,112],["settle",1.3],["capture","sEditorCosts"],
+  ["expect","折合支出"],["expect","¥25"],["expect","¥300"],["activate","#editorPaid"],
+  ["settle",0.8],["capture","sEditorConfirm"],["tap",256,445],["settle",1.5],
+  ["expect","我的订阅"],["capture","sEditorPaid"],
+  ["activate","#tab_settings"],["swipe",142,664,142,97],["settle",1.3],
+  ["activate","付款记录"],["expect","爱奇艺VIP"],["capture","sEditorHistory"]
+]

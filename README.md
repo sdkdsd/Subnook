@@ -1,5 +1,15 @@
 # Subnook
 
+## HarmonyOS 原生版
+
+本分支的 [HarmonyOS 工程](HarmonyOS/) 使用 ArkTS、ArkUI 和 FormKit。请在 DevEco Studio 中打开 `HarmonyOS/` 目录。可离线使用，支持原 Android 版 v1 JSON 备份迁移。导入会覆盖当前账本，请先备份。
+
+[使用与迁移](HarmonyOS/README.md) · [构建与测试](HarmonyOS/docs/BUILD.md) · [功能对照](HarmonyOS/docs/FEATURES.md) · [验证记录](HarmonyOS/docs/QA.md) · [真机验收清单](HarmonyOS/docs/DEVICE_TEST.md)
+
+API 18 Release 和 API 26.0.1 Beta1 工具链均已完成未签名构建。此分支仅提供源码。尚未在华为 nova 14 Pro 上验证系统授权、后台提醒、真实文件迁移和桌面卡片交互。
+
+## Android 原版
+
 Subnook 是一个简洁的 Android 订阅管理 App：记录各种会员 / 订阅 / 定期账单，自动滚动扣款日期，到期前提醒，并按周 / 月 / 年统计花费。所有数据只保存在本机。
 
 <p>

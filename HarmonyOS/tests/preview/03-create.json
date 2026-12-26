@@ -1,0 +1,10 @@
+[
+  ["expect","还没有订阅"],["capture","sEmpty"],
+  ["activate","#newSub"],["expect","246 项服务"],["capture","sCatalog"],
+  ["activate","#preset_netflix"],["expect","新建订阅"],["capture","sCreate"],
+  ["activate","#saveForm"],["expect","¥110.29"],["expect","Netflix"],["settle",2.5],["capture","sAdded"],
+  ["activate","#newSub"],["activate","#headerAction"],["expect","#editName"],
+  ["activate","#editName"],["keys","test"],["activate","#editAmount"],["keys","29.9"],
+  ["activate","#cycleYEAR"],["capture","sCustom"],["activate","#saveForm"],
+  ["expect","¥112.78"],["capture","sCustomSaved"]
+]

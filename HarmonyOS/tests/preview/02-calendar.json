@@ -1,0 +1,9 @@
+[
+  ["activate","#tab_calendar"],["expect","账单日历"],["capture","sCalendar"],
+  ["activate","#goToday"],["expect","查看整月"],["capture","sToday"],
+  ["activate","查看整月"],["expect","当月账单"],
+  ["swipe",300,300,50,300],["settle",0.7],["capture","sNextMonth"],
+  ["activate","#tab_settings"],["expect","续费提醒"],["capture","sSettings"],
+  ["tap",290,290],["settle",0.7],["tap",261,440],["settle",0.7],["capture","sDarkSettings"],
+  ["activate","#tab_home"],["expect","我的订阅"],["capture","sDark"]
+]

@@ -1,0 +1,7 @@
+[
+  ["activate","#paid1"],["settle",0.6],["capture","sConfirm"],["tap",253,445],["settle",1.5],["capture","sPaidOnce"],
+  ["activate","#skip2"],["settle",0.7],["capture","sSkip"],["tap",253,445],["settle",1.5],["capture","sSkipped"],
+  ["activate","#tab_calendar"],["expect","账单日历"],["activate","#goToday"],["expect","当天没有账单"],["capture","sSkippedDay"],
+  ["activate","#tab_settings"],["expect","设置"],["swipe",150,607,150,104],["settle",1.2],
+  ["activate","付款记录"],["expect","历史明细"],["expect","爱奇艺VIP"],["capture","sHistoryAfter"]
+]

@@ -1,0 +1,11 @@
+[
+  ["expect","我的订阅"],["expect","¥440.02"],["capture","sHome"],
+  ["activate","#periodWEEK"],["expect","每周平均支出"],["expect","¥101.20"],
+  ["activate","#periodYEAR"],["expect","每年平均支出"],["expect","¥5,280.18"],
+  ["activate","#periodMONTH"],["expect","每月平均支出"],["activate","#statsSummary"],
+  ["expect","支出统计"],["expect","按分类"],["capture","sStats"],
+  ["swipe",145,660,145,115],["settle",0.5],["capture","sRank"],
+  ["swipe",145,660,145,115],["settle",0.5],["capture","sPayment"],
+  ["swipe",145,660,145,115],["settle",0.7],["capture","sPaid"],
+  ["activate","查看付款记录"],["expect","历史明细"],["capture","sHistory"]
+]

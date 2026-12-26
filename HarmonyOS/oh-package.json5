@@ -1,0 +1,9 @@
+{
+  "modelVersion": "5.1.0",
+  "name": "subnook-harmony",
+  "version": "1.1.0",
+  "description": "Subnook for HarmonyOS",
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {}
+}

@@ -1,0 +1,12 @@
+[
+  ["activate","#pick显示币种"],["settle",0.9],["capture","sCurrencyMenu"],
+  ["tap",255,218],["expect","$0"],["capture","sCurrencyNew"],
+  ["activate","#newSub"],["activate","#searchPresets"],["keys","spotify"],
+  ["expect","1 项服务"],["capture","sSearch"],["activate","#preset_spotify"],
+  ["activate","#editDate"],["settle",1.1],["capture","sPicker"],
+  ["tap",280,425],["settle",0.8],["tap",261,515],["settle",0.7],["capture","sNewDate"],
+  ["activate","#saveForm"],["expect","$11.99"],["settle",1.5],["capture","sUSDSaved"],
+  ["activate","#pick显示币种"],["settle",0.8],["tap",231,173],["expect","¥85.37"],["capture","sCNYSaved"],
+  ["activate","#filterMANUAL"],["expect","没有符合条件的订阅"],["capture","sFiltered"],
+  ["activate","#filterAUTO"],["expect","#listedSub1"],["capture","sRestored"]
+]

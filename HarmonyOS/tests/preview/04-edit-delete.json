@@ -1,0 +1,8 @@
+[
+  ["activate","爱奇艺VIP"],["expect","编辑订阅"],["tap",194,186],["keys","abc"],["capture","sEdit"],
+  ["activate","#saveForm"],["expect","爱奇艺VIPabc"],["settle",0.6],["capture","sEdited"],
+  ["activate","爱奇艺VIPabc"],["expect","编辑订阅"],
+  ["swipe",130,630,130,144],["swipe",153,638,153,118],["settle",1.2],
+  ["activate","#deleteSub"],["settle",0.6],["capture","sDelete"],["tap",262,448],
+  ["expect","¥415.02"],["capture","sDeleted"]
+]

@@ -1,0 +1,9 @@
+{
+  "name": "entry",
+  "version": "1.1.0",
+  "description": "Subnook",
+  "main": "",
+  "author": "Subnook contributors",
+  "license": "MIT",
+  "dependencies": {}
+}

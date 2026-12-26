@@ -1,0 +1,7 @@
+[
+  ["activate","#tab_settings"],["expect","设置"],["swipe",142,664,142,100],["settle",1.3],["capture","sDataTools"],
+  ["activate","桌面卡片"],["expect","卡片预览"],["expect","最近 1 项"],["capture","sCardsSmall"],
+  ["activate","#largeCard"],["expect","最多 5 项"],["expect","Apple Music"],["capture","sCardsLarge"],
+  ["activate","#manageCards"],["expect","系统未打开卡片管理，可以从桌面手动添加。"],["capture","sCardHelp"],
+  ["activate","#goBack"],["expect","设置"]
+]

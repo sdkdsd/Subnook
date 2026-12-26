@@ -1,0 +1,16 @@
+.hvigor/
+.ohpm/
+oh_modules/
+build/
+.preview/
+.idea/
+local.properties
+*.p12
+*.p7b
+*.cer
+*.csr
+*.jks
+*.pem
+*.hap
+.tests/
+node_modules/

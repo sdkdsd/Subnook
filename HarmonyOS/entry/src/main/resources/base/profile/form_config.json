@@ -1,0 +1,16 @@
+{
+  "forms": [{
+    "name": "SubnookCard",
+    "displayName": "$string:card_name",
+    "description": "$string:card_desc",
+    "src": "./ets/form/pages/BillingCard.ets",
+    "uiSyntax": "arkts",
+    "window": { "designWidth": 720, "autoDesignWidth": true },
+    "colorMode": "auto",
+    "isDefault": true,
+    "updateEnabled": true,
+    "scheduledUpdateTime": "00:10",
+    "defaultDimension": "2*4",
+    "supportDimensions": ["2*4", "4*4"]
+  }]
+}

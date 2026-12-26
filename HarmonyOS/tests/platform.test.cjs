@@ -1,0 +1,315 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {sandbox}=require('./harmony-test-adapters.cjs');
+const {Ledger,Subscription,Settings}=require('../.tests/js/Types');
+const D=require('../.tests/js/Dates');
+const B=require('../.tests/js/Billing');
+const A=require('../.tests/js/Backup');
+const {CURRENCIES}=require('../.tests/js/Catalog');
+const fixture=require('./fixtures/android-v1.synthetic.json');
+const day=D.dayOf(2028,2,29);
+const now=(h=9,m=30)=>new Date(2028,1,29,h,m,0);
+const data=()=>A.decodeBackup(JSON.stringify(fixture));
+const initial=(store)=>store.update(b=>A.restore(b,data()),day);
+const event=()=>Object.assign(new Subscription(),{name:'订阅示例',amount:15,currency:'CNY',nextBillingDay:day,anchorDay:29});
+test('actual EntryAbility requests pages/Index, updates foreground and forwards only short string routes',t=>{
+  const h=sandbox(t);
+  const ability=new (h.load('EntryAbility').default)();
+  ability.context={config:{colorMode:0}};
+  const routes=[];
+  ability.onCreate({parameters:{subnookRoute:'view/23/21243'}});
+  ability.onWindowStageCreate({loadContent:s=>{routes.push(s);return Promise.resolve();}});
+  assert.deepEqual(routes,['pages/Index']);
+  assert.equal(h.app.get('night'),true);
+  assert.equal(h.app.get('launchRoute'),'view/23/21243');
+  ability.onNewWant({parameters:{subnookRoute:'x'.repeat(81)}});
+  assert.equal(h.app.get('launchRoute'),'view/23/21243');
+  ability.onNewWant({parameters:{subnookRoute:'stats'}});
+  assert.equal(h.app.get('launchRoute'),'stats');
+  ability.onForeground();assert.equal(h.app.get('foreground'),true);
+  ability.onBackground();assert.equal(h.app.get('foreground'),false);
+  ability.onConfigurationUpdate({colorMode:1});assert.equal(h.app.get('night'),false);
+});
+test('real temporary files, short writes and new Storage instance preserve an entire book',async t=>{
+  const h=sandbox(t);
+  assert.equal(h.store.read().data.subscriptions.length,0);
+  h.writeMax=13;
+  const created=await initial(h.store);
+  assert.equal(created.revision,1);
+  const reopened=new (h.load('Storage').Storage)(h.dir);
+  assert.deepEqual(reopened.read(),created);
+  const revised=await reopened.update(b=>b.data.settings.theme='DARK',day);
+  assert.equal(revised.revision,2);
+  assert.equal(h.store.read().data.settings.theme,'DARK');
+  assert.equal(h.store.hasPrevious(),true);
+  assert.equal(fs.existsSync(h.main+'.next'),false);
+});
+test('simulated full disk or aborted transaction never replaces the last committed file',async t=>{
+  const h=sandbox(t);
+  await initial(h.store);
+  const original=fs.readFileSync(h.main);
+  h.failWrite=true;
+  await assert.rejects(h.store.update(b=>B.removeSub(b,23),day));
+  assert.deepEqual(fs.readFileSync(h.main),original);
+  h.failWrite=false;
+  await assert.rejects(h.store.transaction(async b=>{B.removeSub(b,23);throw new Error('cancel');}));
+  assert.deepEqual(fs.readFileSync(h.main),original);
+  assert.equal(h.store.read().data.subscriptions.length,2);
+  assert.equal((await h.store.update(b=>B.removeSub(b,23),day)).data.subscriptions.length,1);
+});
+test('corrupt and missing main files block overwrite until explicit recovery from a valid previous copy',async t=>{
+  const h=sandbox(t);
+  await initial(h.store);
+  await h.store.update(b=>b.data.settings.theme='DARK',day);
+  fs.writeFileSync(h.main,'{incomplete');
+  await assert.rejects(initial(h.store));
+  assert.equal(fs.readFileSync(h.main,'utf8'),'{incomplete');
+  assert.equal((await h.store.recover()).data.settings.theme,'SYSTEM');
+  assert.equal(h.store.read().data.payments.length,1);
+  fs.unlinkSync(h.main);
+  assert.throws(()=>h.store.read());
+  await h.store.recover();
+  assert.equal(h.store.read().data.subscriptions.length,2);
+});
+test('two service handles sharing a lock serialize 40 concurrent app and worker updates without loss',async t=>{
+  const h=sandbox(t);
+  const other=new (h.load('Storage').Storage)(h.dir);
+  await Promise.all(Array.from({length:40},(_,i)=>(i%2?other:h.store).update(b=>{
+    const s=event();s.name='合成 '+i;
+    B.saveSub(b,s);
+  },day)));
+  const state=h.store.read();
+  assert.equal(state.data.subscriptions.length,40);
+  assert.equal(state.revision,40);
+  assert.equal(new Set(state.data.subscriptions.map(s=>s.id)).size,40);
+  const results=await Promise.allSettled([other,h.store].map(s=>s.update(b=>B.settle(b,1,day,true),day)));
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+  assert.equal(h.store.read().data.payments.length,1);
+});
+test('native picker adapter reads and writes multi-chunk UTF-8, validates images, honors cancellation',async t=>{
+  const h=sandbox(t),service=h.load('Transfer');
+  const state=data();
+  assert.equal(await service.saveDocument({},state),false);
+  assert.equal(await service.loadDocument({}),undefined);
+  const dest=path.join(h.dir,'export.json');
+  fs.writeFileSync(dest,'X'.repeat(240000));
+  h.selected=[dest];
+  const extra=Array.from({length:5},(_,i)=>Object.assign(new Subscription(),state.subscriptions[1],{id:300+i,note:'云'.repeat(9000)}));
+  state.subscriptions.push(...extra);
+  h.writeMax=8001;h.readMax=4093;
+  assert.equal(await service.saveDocument({},state),true);
+  assert.equal(h.saveOptions.newFileNames.length,1);
+  assert.ok(fs.statSync(dest).size>65536);
+  assert.ok(fs.statSync(dest).size<240000);
+  const result=await service.loadDocument({});
+  assert.deepEqual(result.subscriptions,state.subscriptions);
+  assert.equal(h.selectOptions.maxSelectNumber,1);
+  assert.equal(h.released,1);
+  h.rejectPng=true;
+  await assert.rejects(service.loadDocument({}));
+  assert.equal(h.released,2);
+  fs.truncateSync(dest,A.MAX_IMPORT_BYTES+1);
+  await assert.rejects(service.loadDocument({}));
+  fs.writeFileSync(dest,'{not-an-export');
+  await assert.rejects(service.loadDocument({}));
+});
+test('mocks for job scheduling and permissions verify an opt-in, repeated job and explicit stop',async t=>{
+  const h=sandbox(t),n=h.load('Notifications');
+  h.permission=false;
+  assert.equal(await n.enableNotifications({}),false);assert.ok(h.ask);
+  assert.equal(await n.ensureJob(true),true);await n.ensureJob(true);
+  assert.equal(h.works.length,1);
+  assert.equal(h.works[0].repeatCycleTime,1800000);
+  assert.equal(h.works[0].isPersisted,true);
+  assert.equal(h.works[0].abilityName,'BillingWorker');
+  await n.ensureJob(false);assert.equal(h.works.length,0);
+});
+test('notification errors remain retryable, parallel checks produce only one alert and no payment',async t=>{
+  const h=sandbox(t),n=h.load('Notifications');
+  await initial(h.store);
+  await n.checkBills(h.store,now());assert.equal(h.alerts.length,0);
+  await h.store.update(b=>b.notifications=true,day);
+  h.permission=false;
+  await n.checkBills(h.store,now());assert.equal(h.alerts.length,0);
+  h.permission=true;
+  await n.checkBills(h.store,now(9,24));assert.equal(h.alerts.length,0);
+  h.rejectPost=true;
+  await n.checkBills(h.store,now());assert.equal(h.store.read().data.subscriptions[0].remindedForDay,null);
+  h.rejectPost=false;
+  await Promise.all([n.checkBills(h.store,now(9,25)),n.checkBills(h.store,now())]);
+  assert.equal(h.alerts.length,1);
+  const alert=h.alerts[0];
+  assert.equal(alert.wantAgent.wants[0].parameters.subnookRoute,'view/23/'+day);
+  assert.equal(alert.actionButtons[0].wantAgent.wants[0].parameters.subnookRoute,'pay/23/'+day);
+  assert.equal(h.store.read().data.payments.length,1);
+  await n.checkBills(h.store,new Date(2028,2,1,10));
+  assert.equal(h.alerts.length,2);
+  assert.match(h.alerts[1].content.normal.title,/逾期/);
+  await n.cancelNotification(23);assert.equal(h.canceled[0],alert.id);
+  await n.cancelNotification(0);assert.equal(h.canceled[1],'all');
+});
+test('calendar editor receives only the chosen bill as a single draft with reminder offsets',async t=>{
+  const h=sandbox(t),service=h.load('Transfer');
+  const s=event();s.note='private-note';
+  const cfg=new Settings();cfg.notifyHour=13;cfg.notifyMinute=27;
+  assert.equal(h.events.length,0);
+  await service.addCalendarEvent({},s,cfg);
+  const draft=h.events[0];
+  assert.deepEqual(draft.reminderTime,[0,3*1440]);
+  assert.equal(draft.startTime,new Date(2028,1,29,13,27,0).getTime());
+  assert.equal(draft.endTime-draft.startTime,900000);
+  assert.doesNotMatch(JSON.stringify(draft),/private-note/);
+  s.remindEnabled=false;
+  await service.addCalendarEvent({},s,cfg);
+  assert.deepEqual(h.events[1].reminderTime,[]);
+});
+test('launcher adapter tracks two sizes, emits no notes, and stops after removal',async t=>{
+  const h=sandbox(t),w=h.load('Widgets');
+  const form=new (h.load('SubnookForm').default)();
+  form.context={filesDir:h.dir};
+  const today=D.localDay();
+  await h.store.update(b=>{for(let i=0;i<6;i++){
+    const s=event();s.name='合成'+i;s.nextBillingDay=today+i;s.note='private-note';
+    B.saveSub(b,s);
+  }},today);
+  assert.equal(form.onAddForm({parameters:{id:'682319991119234341',size:3}}).names.length,1);
+  assert.equal(form.onAddForm({parameters:{id:'321',size:4}}).names.length,5);
+  assert.throws(()=>w.registerCard(h.dir,'../../bad',true));
+  await w.updateCards(h.dir,h.store.read(),today);
+  assert.equal(h.forms.length,2);
+  assert.doesNotMatch(JSON.stringify(h.forms),/private-note/);
+  form.onRemoveForm('321');
+  await w.updateCards(h.dir,h.store.read(),today);
+  assert.equal(h.forms.length,3);
+  assert.equal(h.forms[2].id,'682319991119234341');
+});
+test('rate service uses a single fixed public GET and always releases HTTP handle',async t=>{
+  const h=sandbox(t),service=h.load('Rates');
+  assert.equal(h.requested.length,0);
+  await assert.rejects(service.fetchRates());
+  h.response={responseCode:500,result:'{}'};
+  await assert.rejects(service.fetchRates());
+  h.response={responseCode:200,result:JSON.stringify({result:'success',base_code:'USD',rates:Object.fromEntries(CURRENCIES.map(c=>[c.code,c.rate]))})};
+  const table=await service.fetchRates();
+  assert.equal(table.rates.CNY,7.12);
+  assert.equal(h.destroyed,3);
+  assert.ok(h.requested.every(x=>x.url==='https://open.er-api.com/v6/latest/USD'&&x.options.method==='GET'&&!x.options.extraData));
+});
+
+test('midnight roll clears a stale auto-renewal notification even with permissions revoked',async t=>{
+  const h=sandbox(t),n=h.load('Notifications');
+  await h.store.update(b=>{
+    b.notifications=true;
+    const s=event();
+    s.autoRenew=true;s.anchorDay=31;
+    B.saveSub(b,s);
+  },day);
+  await n.checkBills(h.store,now());
+  const notice=h.alerts[0];
+  assert.equal(h.alerts.length,1);
+  h.permission=false;
+  const tomorrow=new Date(2028,2,1,0,1);
+  const updated=await n.checkBills(h.store,tomorrow);
+  assert.deepEqual(h.canceled,[notice.id]);
+  assert.equal(updated.data.payments.length,1);
+  assert.equal(updated.data.payments[0].billingDay,day);
+  assert.equal(updated.data.payments[0].auto,true);
+  assert.equal(D.iso(updated.data.subscriptions[0].nextBillingDay),'2028-03-31');
+  await n.checkBills(h.store,tomorrow);
+  assert.equal(h.store.read().data.payments.length,1);
+  assert.deepEqual(h.canceled,[notice.id]);
+});
+test('real BillingWorker rolls offline, refreshes FormKit, honors rate opt-in, cache TTL and stop',async t=>{
+  const h=sandbox(t);
+  const worker=new (h.load('BillingWorker').default)();
+  worker.context={filesDir:h.dir};
+  const today=D.localDay();
+  h.load('Widgets').registerCard(h.dir,'12345',false);
+  await h.store.update(b=>{
+    const s=event();
+    s.nextBillingDay=today-1;
+    s.anchorDay=D.utc(s.nextBillingDay).getUTCDate();
+    s.autoRenew=true;
+    B.saveSub(b,s);
+  },today-1);
+  await worker.run();
+  assert.equal(h.store.read().data.payments.length,1);
+  assert.equal(h.forms.length,1);
+  assert.equal(h.requested.length,0);
+  await h.store.update(b=>b.online=true,today);
+  const rates=Object.fromEntries(CURRENCIES.map(c=>[c.code,c.rate]));
+  rates.CNY=7.23;
+  h.response={responseCode:200,result:JSON.stringify({result:'success',base_code:'USD',rates})};
+  await worker.run();
+  assert.equal(h.store.read().exchange.rates.CNY,7.23);
+  assert.equal(h.requested.length,1);
+  assert.equal(h.forms.length,3);
+  await worker.run();
+  assert.equal(h.requested.length,1);
+  assert.equal(h.forms.length,4);
+  await h.store.update(b=>b.exchange.updatedAt=1,today);
+  worker.onWorkStop({});
+  await worker.run();
+  assert.equal(h.requested.length,1);
+  assert.equal(h.forms.length,4);
+  assert.equal(h.store.read().data.payments.length,1);
+});
+test('a batch of 23 reminders is delivered across checks with no duplicate notices',async t=>{
+  const h=sandbox(t),n=h.load('Notifications');
+  await h.store.update(b=>{
+    b.notifications=true;
+    for(let i=0;i<23;i++){const s=event();s.name='合成'+i;B.saveSub(b,s);}
+  },day);
+  await n.checkBills(h.store,now());
+  assert.equal(h.alerts.length,20);
+  await n.checkBills(h.store,now());
+  await n.checkBills(h.store,now());
+  assert.equal(h.alerts.length,23);
+  assert.equal(new Set(h.alerts.map(x=>x.id)).size,23);
+});
+test('photo selection asks for one image, center-crops portrait and landscape, releases on error',async t=>{
+  const h=sandbox(t),service=h.load('Transfer');
+  assert.equal(await service.selectPhoto(),'');
+  assert.deepEqual({...h.photoOptions},{MIMEType:'image/*',maxSelectNumber:1});
+  const file=path.join(h.dir,'synthetic.png');
+  h.png=Object.values(fixture.icons)[0];
+  fs.writeFileSync(file,Buffer.from(h.png,'base64'));
+  h.selected=[file];
+  h.dimensions={width:1200,height:600};
+  assert.equal(await service.selectPhoto(),h.png);
+  assert.deepEqual(h.decoded,{desiredSize:{width:512,height:256},editable:true});
+  assert.deepEqual(h.crop,{x:128,y:0,size:{width:256,height:256}});
+  assert.equal(h.packed.format,'image/png');
+  h.dimensions={width:600,height:1200};
+  assert.equal(await service.selectPhoto(),h.png);
+  assert.deepEqual(h.crop,{x:0,y:128,size:{width:256,height:256}});
+  h.packerReleased=false;h.pixelsReleased=false;h.packError=true;
+  await assert.rejects(service.selectPhoto());
+  assert.ok(h.packerReleased && h.pixelsReleased);
+  h.dimensions={width:10,height:4096};
+  await assert.rejects(service.selectPhoto());
+  assert.equal(h.released,4);
+});
+
+test('system widget manager receives only the selected form and dimension, with lower SDK fallback',t=>{
+  const h=sandbox(t),w=h.load('Widgets');
+  h.device.sdkApiVersion=12;
+  assert.equal(w.openCardManager(false),false);
+  assert.equal(h.managers.length,0);
+  h.device.sdkApiVersion=18;
+  assert.equal(w.openCardManager(false),true);
+  assert.equal(w.openCardManager(true),true);
+  for(const [index,request] of h.managers.entries()){
+    assert.equal(request.bundleName,'com.sdkdsd.subnook');
+    assert.equal(request.abilityName,'SubnookForm');
+    assert.deepEqual(request.parameters,{
+      'ohos.extra.param.key.form_dimension':index+3,
+      'ohos.extra.param.key.form_name':'SubnookCard',
+      'ohos.extra.param.key.module_name':'entry'
+    });
+  }
+  h.failManager=true;
+  assert.equal(w.openCardManager(false),false);
+});

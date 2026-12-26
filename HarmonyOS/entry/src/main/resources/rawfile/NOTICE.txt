@@ -1,0 +1,14 @@
+Subnook · HarmonyOS
+Copyright (c) 2026 Subnook contributors
+Original Android source: https://github.com/sdkdsd/Subnook
+Revision 4e2255b8ed3f6addf7450823c299f425395a6e03
+See LICENSE.txt for the MIT license.
+
+App names and brand marks identify subscriptions. They belong to their
+respective owners. No affiliation or endorsement is implied.
+
+The design/ directory contains 66 unmodified Material Icons (Round) by Google.
+https://github.com/google/material-design-icons
+Distributed in @material-design-icons/svg 0.14.15
+https://github.com/marella/material-design-icons/tree/main/svg
+See MaterialIcons-LICENSE.txt for the Apache License, Version 2.0.
